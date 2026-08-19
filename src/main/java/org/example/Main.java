@@ -1,17 +1,69 @@
 package org.example;
 
-//TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
-// click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
-public class Main {
-    static void main() {
-        //TIP Press <shortcut actionId="ShowIntentionActions"/> with your caret at the highlighted text
-        // to see how IntelliJ IDEA suggests fixing it.
-        IO.println(String.format("Hello and welcome!"));
+import org.example.entity.Department;
+import org.example.entity.Employee;
+import org.hibernate.Session;
+import org.hibernate.SessionFactory;
+import org.hibernate.cfg.Configuration;
 
-        for (int i = 1; i <= 5; i++) {
-            //TIP Press <shortcut actionId="Debug"/> to start debugging your code. We have set one <icon src="AllIcons.Debugger.Db_set_breakpoint"/> breakpoint
-            // for you, but you can always add more by pressing <shortcut actionId="ToggleLineBreakpoint"/>.
-            IO.println("i = " + i);
+public class Main {
+    public static void main(String[] args) {
+
+        // Build the SessionFactory
+        SessionFactory factory = new Configuration()
+                .configure("hibernate.cfg.xml")
+                .addAnnotatedClass(Department.class)
+                .addAnnotatedClass(Employee.class)
+                .buildSessionFactory();
+
+        // Create a Session
+        Session session = factory.openSession();
+
+        try {
+            // 1. Create the objects
+            Department engineeringDept = new Department("Engineering");
+
+            Department hrDept = new Department("Human Resources");
+
+
+            Employee emp1 = new Employee("Jane", "Doe");
+            Employee emp2 = new Employee("John", "Smith");
+            Employee emp3 = new Employee("Jerry", "S");
+            // 2. Associate the objects
+
+            engineeringDept.addEmployee(emp1);
+            hrDept.addEmployee(emp2);
+            engineeringDept.addEmployee(emp3);
+
+            // 3. Start a transaction
+            session.beginTransaction(); //all or nothing operation
+
+            // 4. Save the department
+            // NOTE: Because of CascadeType.ALL, saving the Department
+            // will automatically save emp1 and emp2!
+            System.out.println("Saving department and associated employees...");
+
+            int employeeId = 1;
+            Employee tempEmployee = session.find(Employee.class, employeeId);
+            if (tempEmployee != null) {
+                System.out.println("Deleting employee: " + tempEmployee.getFirstName());
+                session.remove(tempEmployee);
+            } else {
+                System.out.println("Could not find employee with ID: " + employeeId);
+            }
+
+            session.persist(engineeringDept);
+            session.persist(hrDept);
+
+
+
+            // 5. Commit the transaction
+            session.getTransaction().commit();
+            System.out.println("Done!");
+
+        } finally {
+            session.close();
+            factory.close();
         }
     }
 }
